@@ -31,6 +31,14 @@ custom_error! { NextError
     DurationError{duration: Duration} = "Sleep Duration {duration} out of range.",
 }
 
+fn days_for_year(year: i32) -> Result<u32, NextError> {
+    match year {
+        2015..=2024 => Ok(25),
+        x if x >= 2025 => Ok(12),
+        _ => Err(NextError::YearNotFound { year }),
+    }
+}
+
 fn get_last() -> Result<(u32, String), NextError> {
     let mut entries = read_dir("src/")?
         .filter_map(|res| {
@@ -122,7 +130,8 @@ fn add_year(year: u32, stdout: &mut Stdout) -> Result<(), NextError> {
 
 fn add_next(last_year: u32, last_day: &str, stdout: &mut Stdout) -> Result<(), NextError> {
     stdout.execute(Print("Figuring out what to do…\n"))?;
-    if last_day != "q25.rs" {
+    let final_day = format!("q{}.rs", days_for_year(last_year as i32)?);
+    if last_day != final_day {
         let last_day = &last_day[1..3];
         let last_day = last_day.parse::<u32>()?;
         add_day(last_year, last_day + 1, stdout)?;
@@ -149,7 +158,7 @@ fn get_all_inputs() -> Result<(), NextError> {
 
     for year in 2015..current_year {
         create_dir_all(format!("src/{}/data", year))?;
-        for day in 1..=25 {
+        for day in 1..=days_for_year(year)? {
             if download_input(year, day)? {
                 std::thread::sleep(std::time::Duration::from_secs(2));
             }
