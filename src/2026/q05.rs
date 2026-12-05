@@ -3,7 +3,6 @@
 
 use std::collections::HashSet;
 
-use enumset::{EnumSet, EnumSetType};
 use nom::{
     IResult, Parser,
     branch::alt,
@@ -15,61 +14,61 @@ use nom::{
 
 static INPUT: &str = include_str!("data/q05.data");
 
-#[derive(Debug, EnumSetType)]
+#[derive(Debug)]
 enum Operator {
-    APPEND(i32),
-    MULTIPLY(i32),
-    DIVIDE(i32),
-    REPLACE(String, String),
-    OCTAL,
-    BACKSPACE,
+    Append(i32),
+    Multiply(i32),
+    Divide(i32),
+    Replace(String, String),
+    Octal,
+    Backspace,
 }
 
 impl Operator {
-    fn run(&self, value: &mut i32) {
-        match self {
-            Operator::APPEND(x) => *value = *value * 10 + x,
-            Operator::MULTIPLY(x) => *value *= x,
-            Operator::DIVIDE(x) => *value /= x,
-            Operator::REPLACE(a, b) => {
-                *value = format!("{:o}", value).replace(a, b).parse().unwrap()
-            }
-            Operator::OCTAL => *value = format!("{:o}", value).parse().unwrap(),
-            Operator::BACKSPACE => *value /= 10,
-        }
+    fn run(&self, value: i32) -> i32 {
+        let rv = match self {
+            Operator::Append(x) => value * 10 + x,
+            Operator::Multiply(x) => value * x,
+            Operator::Divide(x) => value / x,
+            Operator::Replace(a, b) => format!("{}", value).replace(a, b).parse().unwrap(),
+            Operator::Octal => format!("{:o}", value).parse().unwrap(),
+            Operator::Backspace => value / 10,
+        };
+        // We can't exceed four digits.
+        if rv > 9999 { value } else { rv }
     }
 }
 
 fn append(i: &str) -> IResult<&str, Operator> {
     let (input, digit) = digit1.parse_complete(i)?;
-    Ok((input, Operator::APPEND(digit.parse().unwrap())))
+    Ok((input, Operator::Append(digit.parse().unwrap())))
 }
 
 fn multiply(i: &str) -> IResult<&str, Operator> {
     let (input, digit) = preceded(tag("*"), digit1).parse_complete(i)?;
-    Ok((input, Operator::MULTIPLY(digit.parse().unwrap())))
+    Ok((input, Operator::Multiply(digit.parse().unwrap())))
 }
 
 fn divide(i: &str) -> IResult<&str, Operator> {
     let (input, digit) = preceded(tag("/"), digit1).parse_complete(i)?;
-    Ok((input, Operator::DIVIDE(digit.parse().unwrap())))
+    Ok((input, Operator::Divide(digit.parse().unwrap())))
 }
 
 fn replace(i: &str) -> IResult<&str, Operator> {
     let (input, (first, _, second)) = (digit1, tag("->"), digit1).parse_complete(i)?;
     Ok((
         input,
-        Operator::REPLACE(first.to_string(), second.to_string()),
+        Operator::Replace(first.to_string(), second.to_string()),
     ))
 }
 
 fn octal(i: &str) -> IResult<&str, Operator> {
     let (input, _) = tag("oct").parse_complete(i)?;
-    Ok((input, Operator::OCTAL))
+    Ok((input, Operator::Octal))
 }
 fn backspace(i: &str) -> IResult<&str, Operator> {
     let (input, _) = tag("bksp").parse_complete(i)?;
-    Ok((input, Operator::BACKSPACE))
+    Ok((input, Operator::Backspace))
 }
 
 fn operator(i: &str) -> IResult<&str, Operator> {
@@ -91,35 +90,41 @@ fn parse(i: &str) -> IResult<&str, Vec<Operator>> {
 }
 
 fn process_data_a(data: &str) -> i32 {
-    let (remaining, operators) = parse(data).unwrap();
-    println!("Remaining: {}", remaining);
-    println!("{:?}", operators);
+    let (_, operators) = parse(data).unwrap();
     let mut numbers = HashSet::new();
     numbers.insert(0);
-    for i in 1..=3 {
+    for _i in 1..=3 {
         let mut new = HashSet::new();
-        for permutation in operators {
-            for value in numbers {
-                println!("{:?}", permutation);
+        for op in &operators {
+            for &value in &numbers {
                 // Figure out the value displayed for this permutation!
-                for op in permutation {
-                    op.run(&mut value);
-                }
+                let value = op.run(value);
                 new.insert(value);
             }
         }
         numbers.extend(new);
     }
-    println!("{:?}", numbers);
     numbers.iter().sum()
 }
 
-fn process_data_b(data: &str) -> usize {
-    let rv = 0;
-    for _line in data.lines() {
-        // Do something
+fn process_data_b(data: &str) -> i32 {
+    let (_, operators) = parse(data).unwrap();
+    let mut numbers = HashSet::new();
+    numbers.insert(0);
+    let mut prev_len = 0;
+    while prev_len != numbers.len() {
+        prev_len = numbers.len();
+        let mut new = HashSet::new();
+        for op in &operators {
+            for &value in &numbers {
+                // Figure out the value displayed for this permutation!
+                let value = op.run(value);
+                new.insert(value);
+            }
+        }
+        numbers.extend(new);
     }
-    rv
+    numbers.iter().sum()
 }
 
 //-----------------------------------------------------
@@ -141,5 +146,8 @@ fn a() {
 fn b() {
     use pretty_assertions::assert_eq;
 
-    assert_eq!(process_data_b(indoc!("")), 0);
+    assert_eq!(
+        process_data_b(indoc!("[9] [*9] [/2] [1->9] [oct] [bksp]")),
+        35_332_647
+    );
 }
