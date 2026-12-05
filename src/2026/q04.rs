@@ -7,43 +7,30 @@ use itertools::Itertools;
 static INPUT: &str = include_str!("data/q04.data");
 
 #[derive(Debug, Display, Copy, Clone, Eq, PartialEq)]
-enum COLOUR {
-    RED,
-    ORANGE,
-    YELLOW,
-    GREEN,
-    BLUE,
-    VIOLET,
+enum Color {
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Blue,
+    Violet,
 }
 
-impl COLOUR {
-    fn parse(c: char) -> Option<COLOUR> {
+impl Color {
+    fn parse(c: char) -> Option<Color> {
         match c {
-            'r' => Some(COLOUR::RED),
-            'o' => Some(COLOUR::ORANGE),
-            'y' => Some(COLOUR::YELLOW),
-            'g' => Some(COLOUR::GREEN),
-            'b' => Some(COLOUR::BLUE),
-            'v' => Some(COLOUR::VIOLET),
+            'r' => Some(Color::Red),
+            'o' => Some(Color::Orange),
+            'y' => Some(Color::Yellow),
+            'g' => Some(Color::Green),
+            'b' => Some(Color::Blue),
+            'v' => Some(Color::Violet),
             _ => None,
         }
     }
 }
 
-// impl Display for COLOUR {
-//     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-//         match self {
-//             COLOUR::RED => f.write_char('r'),
-//             COLOUR::ORANGE => f.write_char('o'),
-//             COLOUR::YELLOW => f.write_char('y'),
-//             COLOUR::GREEN => f.write_char('g'),
-//             COLOUR::BLUE => f.write_char('b'),
-//             COLOUR::VIOLET => f.write_char('v'),
-//         }
-//     }
-// }
-
-fn get_shortest_length(values: &[Option<COLOUR>]) -> usize {
+fn get_shortest_length(values: &[Option<Color>]) -> usize {
     let mut rv: usize = 0;
 
     for test_size in 1..=values.len() {
@@ -71,7 +58,7 @@ fn get_shortest_length(values: &[Option<COLOUR>]) -> usize {
 fn process_data_a(data: &str) -> usize {
     let mut rv: usize = 0;
     for barcode in data.lines() {
-        let values: Vec<_> = barcode.chars().map(|c| COLOUR::parse(c)).collect();
+        let values: Vec<_> = barcode.chars().map(Color::parse).collect();
         rv += get_shortest_length(&values);
     }
     rv
@@ -81,7 +68,7 @@ fn process_data_b(data: &str) -> usize {
     let values: Vec<_> = data
         .chars()
         .filter(|&c| c != '\n')
-        .map(|c| COLOUR::parse(c))
+        .map(Color::parse)
         .collect();
     get_shortest_length(&values)
 }
